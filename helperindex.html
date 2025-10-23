@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>🐻 作業小幫手</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #ffe6e6, #fff5d7);
+      margin: 0;
+      padding: 0;
+      color: #5b4636;
+      text-align: center;
+    }
+    .container { max-width: 1100px; margin: 30px auto; padding: 20px; }
+    h1 { font-size: 2em; color: #6b4e3d; text-shadow: 2px 2px #fff0f0; margin-bottom: 20px; }
+    .card {
+      background: #fffaf5; border-radius: 20px; box-shadow: 0 4px 10px rgba(91,70,54,0.2);
+      padding: 20px; margin-bottom: 20px;
+    }
+    button {
+      padding: 8px 16px; border: none; border-radius: 12px;
+      background-color: #f7c6a0; color: #5b4636; font-size: 1em; cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover { background-color: #f2a679; }
+    input[type="text"], input[type="date"] {
+      padding: 8px; border: 2px solid #d3bda5; border-radius: 10px; font-size: 1em;
+    }
+    .hide { display: none; }
+
+    /* 時間字體 */
+    #clock {
+      font-size: 60px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      border: 1px solid #d3bda5;
+      padding: 10px;
+      text-align: center;
+    }
+    th { background: #fff0e6; }
+    .student-checkbox {
+      transform: scale(1.8); /* 放大勾選框 */
+      cursor: pointer;
+    }
+    .status-done { color: #0066cc; font-weight: bold; }
+    .status-undone { color: #cc0000; font-weight: bold; }
+
+    .hw-item { margin: 6px 0; }
+    .hw-input { width: 60%; }
+    .delete-btn { background: #ffd1d1; margin-left: 6px; }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      text-align: left;
+    }
+    .student-group h3 {
+      background: #fff0e6;
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .student-item { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 初始頁 -->
+    <section id="setupPage">
+      <h1>🐻 作業小幫手</h1>
+
+      <div class="card">
+        <label>📅 日期：</label><br>
+        <input type="date" id="date"><br><br>
+
+        <label>📝 作業清單</label>
+        <div id="homeworkList"></div>
+        <button id="addHomework">＋ 新增作業</button>
+      </div>
+
+      <div class="card">
+        <h3>🧍‍♀️ 學生點名（勾選為出席，未勾選視為請假）</h3>
+        <div class="student-grid">
+          <div class="student-group">
+            <h3>🐻 二甲學生</h3>
+            <div id="classA"></div>
+          </div>
+          <div class="student-group">
+            <h3>🐻 二乙學生</h3>
+            <div id="classB"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <button id="startBtn">開始紀錄</button>
+      </div>
+    </section>
+
+    <!-- 狀態頁 -->
+    <section id="statusPage" class="hide">
+      <h1>🐻 作業繳交狀態</h1>
+      <div class="card">
+        <div id="clock">🕒 中原標準時間</div>
+        <div id="info"></div>
+      </div>
+      <div class="card">
+        <h2>📋 今日作業</h2>
+        <ul id="todayHomework"></ul>
+      </div>
+      <div class="card">
+        <h2>✅ 作業檢核表</h2>
+        <table id="statusTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <button id="backBtn">返回設定頁</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const studentsA = ["二甲 賴少峰","二甲 江應愷","二甲 黃冠傑","二甲 方彥鈞","二甲 簡毓葶",
+      "二甲 戴翊如","二甲 王薇晶","二甲 根唯甯","二甲 陳俞廷","二甲 楊妤晰"];
+    const studentsB = ["二乙 簡瑀呈","二乙 簡子宸","二乙 吳凱軍","二乙 黃凱翔","二乙 林宜臻",
+      "二乙 簡于萱","二乙 王婕瑄","二乙 黃巧萱","二乙 林芸卉","二乙 朱沂凡"];
+
+    const dateInput = document.getElementById("date");
+    const homeworkList = document.getElementById("homeworkList");
+    const addHomework = document.getElementById("addHomework");
+    const startBtn = document.getElementById("startBtn");
+    const backBtn = document.getElementById("backBtn");
+    const classA = document.getElementById("classA");
+    const classB = document.getElementById("classB");
+    const setupPage = document.getElementById("setupPage");
+    const statusPage = document.getElementById("statusPage");
+    const info = document.getElementById("info");
+    const todayHomework = document.getElementById("todayHomework");
+    const tableHead = document.getElementById("tableHead");
+    const tableBody = document.getElementById("tableBody");
+
+    dateInput.value = new Date().toISOString().split("T")[0];
+
+    function addHomeworkField(value="") {
+      const div = document.createElement("div");
+      div.classList.add("hw-item");
+      div.innerHTML = `
+        <input type="text" class="hw-input" value="${value}" placeholder="輸入作業名稱">
+        <button class="delete-btn">刪除這筆</button>
+      `;
+      div.querySelector(".delete-btn").onclick = () => {
+        div.remove();
+        if (homeworkList.children.length === 0) addHomeworkField();
+      };
+      homeworkList.appendChild(div);
+    }
+    addHomework.onclick = () => addHomeworkField();
+
+    function renderStudents() {
+      studentsA.forEach(name => {
+        const label = document.createElement("label");
+        label.className = "student-item";
+        const ck = document.createElement("input");
+        ck.type = "checkbox";
+        ck.checked = true;
+        label.appendChild(ck);
+        label.append(" " + name);
+        classA.appendChild(label);
+        classA.appendChild(document.createElement("br"));
+      });
+      studentsB.forEach(name => {
+        const label = document.createElement("label");
+        label.className = "student-item";
+        const ck = document.createElement("input");
+        ck.type = "checkbox";
+        ck.checked = true;
+        label.appendChild(ck);
+        label.append(" " + name);
+        classB.appendChild(label);
+        classB.appendChild(document.createElement("br"));
+      });
+    }
+    renderStudents();
+    addHomeworkField();
+
+    startBtn.onclick = () => {
+      const homework = Array.from(document.querySelectorAll(".hw-input"))
+        .map(i => i.value.trim()).filter(Boolean);
+      if (!homework.length) return alert("請至少輸入一項作業！");
+      const attendance = [...classA.querySelectorAll("input"), ...classB.querySelectorAll("input")]
+        .map((ck, i) => ({ name: (i < 10 ? studentsA[i] : studentsB[i - 10]), present: ck.checked }));
+      const data = { date: dateInput.value, homework, attendance };
+      localStorage.setItem("homeworkV5", JSON.stringify(data));
+      buildStatusPage();
+    };
+
+    function buildStatusPage() {
+      const data = JSON.parse(localStorage.getItem("homeworkV5"));
+      if (!data) return alert("請先設定作業！");
+      setupPage.classList.add("hide");
+      statusPage.classList.remove("hide");
+
+      info.innerHTML = `<b>📅 日期：</b>${data.date}`;
+      todayHomework.innerHTML = data.homework.map(h => `<li>${h}</li>`).join("");
+
+      const headRow = `<tr><th>學生</th>${data.homework.map(h => `<th>${h}</th>`).join("")}<th>狀態</th></tr>`;
+      tableHead.innerHTML = headRow;
+      tableBody.innerHTML = "";
+
+      data.attendance.filter(a => a.present).forEach(a => {
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>${a.name}</td>` + data.homework.map(h =>
+          `<td><input type="checkbox" class="student-checkbox"></td>`).join("") + `<td class="status-cell status-undone">未完成</td>`;
+        tableBody.appendChild(row);
+      });
+
+      tableBody.addEventListener("change", updateStatus);
+      updateStatus();
+    }
+
+    function updateStatus() {
+      document.querySelectorAll("#tableBody tr").forEach(row => {
+        const cks = row.querySelectorAll("input[type=checkbox]");
+        const cell = row.querySelector(".status-cell");
+        const done = Array.from(cks).every(c => c.checked);
+        if (done) {
+          cell.textContent = "已完成";
+          cell.className = "status-cell status-done";
+        } else {
+          cell.textContent = "未完成";
+          cell.className = "status-cell status-undone";
+        }
+      });
+    }
+
+    backBtn.onclick = () => {
+      statusPage.classList.add("hide");
+      setupPage.classList.remove("hide");
+    };
+
+    function updateClock() {
+      const now = new Date();
+      const days = ["日","一","二","三","四","五","六"];
+      const timeStr = now.toLocaleString("zh-TW",{ timeZone:"Asia/Taipei", hour12:false });
+      document.getElementById("clock").innerText = `🕒 中原標準時間：${timeStr}（週${days[now.getDay()]}）`;
+    }
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
